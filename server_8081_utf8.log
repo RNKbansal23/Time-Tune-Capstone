@@ -1,0 +1,44 @@
+﻿bun : $ turbo start --filter=server
+At line:1 char:17
++ $env:PORT=8081; bun run server > server_8081.log 2>&1
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ turbo start --filter=server:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+turbo 2.4.4
+
+ WARNING  Unable to calculate transitive closures: No lockfile entry found for '@types/sinon@17.0.4'
+ΓÇó Packages in scope: server
+ΓÇó Running start in 1 packages
+ΓÇó Remote caching disabled
+server:start: cache miss, executing d767afe9541d757c
+server:start: $ bun run src/index.ts
+server:start: 13 | } from "./routes/websocketHandlers";
+server:start: 14 | import { corsHeaders, errorResponse } from "./utils/responses";
+server:start: 15 | import { WSData } from "./utils/websocket";
+server:start: 16 | 
+server:start: 17 | // Bun.serve with WebSocket support
+server:start: 18 | const server = Bun.serve<WSData, undefined>({
+server:start:                         ^
+server:start: error: Failed to start server. Is port 8080 in use?
+server:start:  syscall: "listen",
+server:start:    errno: 0,
+server:start:     code: "EADDRINUSE"
+server:start: 
+server:start:       at F:\open source projects\timetunecapstone\Time-Tune-Capstone\apps\server\src\index.ts:18:20
+server:start:       at loadAndEvaluateModule (2:1)
+server:start: 
+server:start: Bun v1.3.5 (Windows x64)
+server:start: error: script "start" exited with code 1
+server:start: ERROR: command finished with error: command (F:\open source 
+projects\timetunecapstone\Time-Tune-Capstone\apps\server) C:\Users\rnkba\.bun\bin\bun.exe run start exited (1)
+server#start: command (F:\open source projects\timetunecapstone\Time-Tune-Capstone\apps\server) 
+C:\Users\rnkba\.bun\bin\bun.exe run start exited (1)
+
+ Tasks:    0 successful, 1 total
+Cached:    0 cached, 1 total
+  Time:    3.855s 
+Failed:    server#start
+
+ ERROR  run failed: command  exited (1)
+error: script "server" exited with code 1

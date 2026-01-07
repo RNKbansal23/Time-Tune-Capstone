@@ -10,9 +10,13 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { R2_AUDIO_FILE_NAME_DELIMITER } from "@beatsync/shared";
 import { config } from "dotenv";
+import { existsSync, mkdirSync, unlinkSync, writeFileSync, readdirSync, statSync } from "fs";
+import { join } from "path";
 import sanitize from "sanitize-filename";
 
 config();
+
+const STORAGE_MODE = process.env.STORAGE_MODE || (process.env.S3_BUCKET_NAME ? 'r2' : 'local');
 
 const S3_CONFIG = {
   BUCKET_NAME: process.env.S3_BUCKET_NAME!,
@@ -22,14 +26,17 @@ const S3_CONFIG = {
   SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY!,
 };
 
-const r2Client = new S3Client({
+const LOCAL_UPLOAD_DIR = join(process.cwd(), "public", "uploads");
+
+// Initialize S3 client only if in R2 mode
+const r2Client = STORAGE_MODE === 'r2' ? new S3Client({
   region: "auto",
   endpoint: S3_CONFIG.ENDPOINT,
   credentials: {
     accessKeyId: S3_CONFIG.ACCESS_KEY_ID,
     secretAccessKey: S3_CONFIG.SECRET_ACCESS_KEY,
   },
-});
+}) : null as unknown as S3Client;
 
 export interface AudioFileMetadata {
   roomId: string;
@@ -41,14 +48,31 @@ export interface AudioFileMetadata {
 }
 
 /**
+ * Ensure local uploads directory exists
+ */
+function ensureLocalUploadsDir() {
+  if (STORAGE_MODE === 'local' && !existsSync(LOCAL_UPLOAD_DIR)) {
+    mkdirSync(LOCAL_UPLOAD_DIR, { recursive: true });
+  }
+}
+
+/**
  * Create a consistent key for R2 storage
  */
 export function createKey(roomId: string, fileName: string): string {
+  // For local storage, we flat-map or keep structure. Let's keep structure but sanitize for FS.
+  // S3 Key: room-123/song.mp3
+  // Local Path: public/uploads/room-123/song.mp3
   return `room-${roomId}/${fileName}`;
+}
+
+export function getLocalPath(key: string): string {
+  return join(LOCAL_UPLOAD_DIR, key);
 }
 
 /**
  * Generate a presigned URL for uploading audio files to R2
+ * OR a direct upload URL for local mode
  */
 export async function generatePresignedUploadUrl(
   roomId: string,
@@ -57,6 +81,18 @@ export async function generatePresignedUploadUrl(
   expiresIn: number = 3600 // 1 hour
 ): Promise<string> {
   const key = createKey(roomId, fileName);
+
+  if (STORAGE_MODE === 'local') {
+    // For local mode, we return a URL that the client can PUT to.
+    // This requires a handler in index.ts for PUT /upload/:roomId/:fileName
+    // We'll construct a URL that points to our server.
+    // Assuming server runs on the same host/port.
+    const port = process.env.PORT || 8080;
+    const protocol = process.env.PROTOCOL || 'http';
+    const host = process.env.HOST || 'localhost';
+    // We need to encode the key parts
+    return `${protocol}://${host}:${port}/upload/put?key=${encodeURIComponent(key)}&type=${encodeURIComponent(contentType)}`;
+  }
 
   const command = new PutObjectCommand({
     Bucket: S3_CONFIG.BUCKET_NAME,
@@ -77,6 +113,15 @@ export async function generatePresignedUploadUrl(
 export function getPublicAudioUrl(roomId: string, fileName: string): string {
   // URL encode the filename to handle special characters like #, ?, &, etc.
   const encodedFileName = encodeURIComponent(fileName);
+
+  if (STORAGE_MODE === 'local') {
+    const port = process.env.PORT || 8080;
+    const protocol = process.env.PROTOCOL || 'http';
+    const host = process.env.HOST || 'localhost';
+    // Serve from static /uploads route
+    return `${protocol}://${host}:${port}/uploads/room-${roomId}/${encodedFileName}`;
+  }
+
   return `${S3_CONFIG.PUBLIC_URL}/room-${roomId}/${encodedFileName}`;
 }
 
@@ -91,9 +136,14 @@ export function extractKeyFromUrl(url: string): string | null {
     const urlParts = new URL(url);
 
     // Extract the pathname and remove leading slash
-    const pathWithoutLeadingSlash = urlParts.pathname.startsWith("/")
+    let pathWithoutLeadingSlash = urlParts.pathname.startsWith("/")
       ? urlParts.pathname.substring(1)
       : urlParts.pathname;
+
+    // For local uploads: /uploads/room-123/song.mp3 -> room-123/song.mp3
+    if (STORAGE_MODE === 'local' && pathWithoutLeadingSlash.startsWith('uploads/')) {
+      pathWithoutLeadingSlash = pathWithoutLeadingSlash.substring('uploads/'.length);
+    }
 
     // Decode URL-encoded parts
     // Split by '/' to decode each part separately (roomId and fileName)
@@ -125,6 +175,11 @@ export async function validateAudioFileExists(
       return false;
     }
 
+    if (STORAGE_MODE === 'local') {
+      const localPath = getLocalPath(key);
+      return existsSync(localPath);
+    }
+
     // Perform HEAD request to check if object exists
     const command = new HeadObjectCommand({
       Bucket: S3_CONFIG.BUCKET_NAME,
@@ -134,7 +189,7 @@ export async function validateAudioFileExists(
     await r2Client.send(command);
     return true; // File exists
   } catch (error) {
-    console.error(`Error validating audio file ${audioUrl}:`);
+    // console.error(`Error validating audio file ${audioUrl}:`);
     return false;
   }
 }
@@ -177,6 +232,8 @@ export function generateAudioFileName(originalName: string): string {
  * Validate R2 configuration
  */
 export function validateR2Config(): { isValid: boolean; errors: string[] } {
+  if (STORAGE_MODE === 'local') return { isValid: true, errors: [] };
+
   const errors: string[] = [];
 
   for (const [key, value] of Object.entries(S3_CONFIG)) {
@@ -201,6 +258,50 @@ export async function listObjectsWithPrefix(
   prefix: string,
   options: { includeFolders?: boolean } = {}
 ) {
+  if (STORAGE_MODE === 'local') {
+    ensureLocalUploadsDir();
+    // Naive recursive list for local implementation
+    // This accepts "room-123/" as prefix
+    // We'll walk the LOCAL_UPLOAD_DIR + prefix
+    // Actually simple implementation: just look into `LOCAL_UPLOAD_DIR` and filter.
+    // If prefix is "room-123/", we look in that folder.
+
+    // This is a simplified implementation specifically for the BackupManager usage
+    // usage: listObjectsWithPrefix(this.BACKUP_PREFIX) -> "state-backup/"
+    // usage: listObjectsWithPrefix("room-") -> all rooms
+
+    const results: { Key: string; Size: number; LastModified: Date }[] = [];
+
+    // Helper to scan recursive
+    function scan(dir: string, base: string) {
+      if (!existsSync(dir)) return;
+      const entries = readdirSync(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        const fullPath = join(dir, entry.name);
+        const relPath = join(base, entry.name).replace(/\\/g, '/'); // force forward slashes for keys
+
+        if (entry.isDirectory()) {
+          if (options.includeFolders) {
+            results.push({ Key: relPath + '/', Size: 0, LastModified: new Date() });
+          }
+          scan(fullPath, relPath);
+        } else {
+          if (!relPath.startsWith(prefix) && !prefix.startsWith(relPath)) {
+            // Rough check. If we are in recursive scan, we might be deeper.
+          }
+          // S3 list is "starts with prefix".
+          if (relPath.startsWith(prefix)) {
+            const stats = statSync(fullPath);
+            results.push({ Key: relPath, Size: stats.size, LastModified: stats.mtime });
+          }
+        }
+      }
+    }
+
+    scan(LOCAL_UPLOAD_DIR, "");
+    return results;
+  }
+
   try {
     const listCommand = new ListObjectsV2Command({
       Bucket: S3_CONFIG.BUCKET_NAME,
@@ -230,38 +331,9 @@ export async function listObjectsWithPrefix(
 async function deleteBatchObjects(
   objects: { Key: string }[]
 ): Promise<{ deletedCount: number; errors: string[] }> {
-  let deletedCount = 0;
-  const errors: string[] = [];
-
-  // Delete objects in batches (R2/S3 supports up to 1000 objects per batch)
-  const batchSize = 1000;
-  for (let i = 0; i < objects.length; i += batchSize) {
-    const batch = objects.slice(i, i + batchSize);
-
-    const deleteCommand = new DeleteObjectsCommand({
-      Bucket: S3_CONFIG.BUCKET_NAME,
-      Delete: {
-        Objects: batch,
-        Quiet: true, // Only return errors, not successful deletions
-      },
-    });
-
-    const deleteResponse = await r2Client.send(deleteCommand);
-
-    // Count successful deletions
-    const batchDeletedCount =
-      batch.length - (deleteResponse.Errors?.length || 0);
-    deletedCount += batchDeletedCount;
-
-    // Collect errors instead of throwing immediately
-    if (deleteResponse.Errors && deleteResponse.Errors.length > 0) {
-      deleteResponse.Errors.forEach((error) => {
-        errors.push(`Failed to delete ${error.Key}: ${error.Message}`);
-      });
-    }
-  }
-
-  return { deletedCount, errors };
+  // Not used in local mode (we route to deleteIndividualObjects logic usually or implement here)
+  // But let's implement for completeness if called
+  return deleteIndividualObjects(objects);
 }
 
 /**
@@ -270,6 +342,20 @@ async function deleteBatchObjects(
 async function deleteIndividualObjects(
   objects: { Key: string }[]
 ): Promise<{ deletedCount: number; errors: string[] }> {
+  if (STORAGE_MODE === 'local') {
+    let deletedCount = 0;
+    const errors: string[] = [];
+    for (const obj of objects) {
+      try {
+        await deleteObject(obj.Key);
+        deletedCount++;
+      } catch (e) {
+        errors.push(`Failed to delete ${obj.Key}: ${e}`);
+      }
+    }
+    return { deletedCount, errors };
+  }
+
   let deletedCount = 0;
   const errors: string[] = [];
 
@@ -292,6 +378,22 @@ async function deleteIndividualObjects(
 export async function deleteObjectsWithPrefix(
   prefix: string = ""
 ): Promise<{ deletedCount: number }> {
+  if (STORAGE_MODE === 'local') {
+    // Local implementation
+    const objects = await listObjectsWithPrefix(prefix, { includeFolders: true });
+    if (!objects || objects.length === 0) return { deletedCount: 0 };
+
+    // Sort reverse alpha to delete files before folders? No, just delete files first then folders.
+    // Actually listObjectsWithPrefix returns folders too.
+    // `fs.rm` with recursive: true handles folders.
+    // But we have a list of Keys.
+    // Let's just use deleteIndividualObjects which calls deleteObject.
+    const objectsToDelete = objects.map(o => ({ Key: o.Key! }));
+    const result = await deleteIndividualObjects(objectsToDelete);
+    return { deletedCount: result.deletedCount };
+
+  }
+
   try {
     const objects = await listObjectsWithPrefix(prefix, {
       includeFolders: true,
@@ -371,6 +473,17 @@ export async function uploadFile(
 ): Promise<string> {
   const key = createKey(roomId, fileName);
 
+  if (STORAGE_MODE === 'local') {
+    ensureLocalUploadsDir();
+    const targetPath = getLocalPath(key);
+    const targetDir = join(targetPath, '..'); // dirname
+    if (!existsSync(targetDir)) mkdirSync(targetDir, { recursive: true });
+
+    const file = Bun.file(filePath);
+    await Bun.write(targetPath, file);
+    return getPublicAudioUrl(roomId, fileName);
+  }
+
   // Read file with Bun - it automatically detects content type
   const file = Bun.file(filePath);
   const buffer = await file.arrayBuffer();
@@ -400,8 +513,17 @@ export async function uploadBytes(
 ): Promise<string> {
   const key = createKey(roomId, fileName);
 
-  // Convert ArrayBuffer to Uint8Array if needed
   const body = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : bytes;
+
+  if (STORAGE_MODE === 'local') {
+    ensureLocalUploadsDir();
+    const targetPath = getLocalPath(key);
+    const targetDir = join(targetPath, '..');
+    if (!existsSync(targetDir)) mkdirSync(targetDir, { recursive: true });
+
+    await Bun.write(targetPath, body);
+    return getPublicAudioUrl(roomId, fileName);
+  }
 
   // Upload to R2
   const command = new PutObjectCommand({
@@ -423,6 +545,15 @@ export async function uploadBytes(
 export async function uploadJSON(key: string, data: object): Promise<void> {
   const jsonData = JSON.stringify(data, null, 2);
 
+  if (STORAGE_MODE === 'local') {
+    ensureLocalUploadsDir();
+    const targetPath = getLocalPath(key);
+    const targetDir = join(targetPath, '..');
+    if (!existsSync(targetDir)) mkdirSync(targetDir, { recursive: true });
+    await Bun.write(targetPath, jsonData);
+    return;
+  }
+
   const command = new PutObjectCommand({
     Bucket: S3_CONFIG.BUCKET_NAME,
     Key: key,
@@ -437,6 +568,19 @@ export async function uploadJSON(key: string, data: object): Promise<void> {
  * Download and parse JSON data from R2
  */
 export async function downloadJSON<T = any>(key: string): Promise<T | null> {
+  if (STORAGE_MODE === 'local') {
+    const targetPath = getLocalPath(key);
+    if (!existsSync(targetPath)) return null;
+    try {
+      const file = Bun.file(targetPath);
+      const content = await file.text();
+      return JSON.parse(content) as T;
+    } catch (e) {
+      console.error("Failed to read local JSON:", e);
+      return null;
+    }
+  }
+
   try {
     const command = new GetObjectCommand({
       Bucket: S3_CONFIG.BUCKET_NAME,
@@ -485,6 +629,21 @@ export async function getLatestFileWithPrefix(
  * Delete a single object from R2
  */
 export async function deleteObject(key: string): Promise<void> {
+  if (STORAGE_MODE === 'local') {
+    const targetPath = getLocalPath(key);
+    if (existsSync(targetPath)) {
+      // Check if directory?
+      const stats = statSync(targetPath);
+      if (stats.isDirectory()) {
+        // Not standard usage but for robustness
+        // fs.rmSync(targetPath, { recursive: true, force: true });
+      } else {
+        unlinkSync(targetPath);
+      }
+    }
+    return;
+  }
+
   const command = new DeleteObjectCommand({
     Bucket: S3_CONFIG.BUCKET_NAME,
     Key: key,

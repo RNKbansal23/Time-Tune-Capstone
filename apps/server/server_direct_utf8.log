@@ -1,0 +1,106 @@
+﻿HTTP listening on http://0.0.0.0:8081
+≡ƒöì Looking for state backups...
+bun : Failed to list objects with prefix "state-backup/": 478 |     resolvedPath2 = resolvedPath2.replace(
+At line:1 char:17
++ $env:PORT=8081; bun run src/index.ts > server_direct.log 2>&1
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Failed to list ...dPath2.replace(:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+479 |       uriLabel,
+480 |       isGreedyLabel ? labelValue.split("/").map((segment) => extendedEncodeURIComponent(segment)).join("/") : 
+extendedEncodeURIComponent(labelValue)
+481 |     );
+482 |   } else {
+483 |     throw new Error("No value provided for input HTTP label: " + memberName + ".");
+                    ^
+error: No value provided for input HTTP label: Bucket.
+      at resolvedPath (F:\open source projects\timetunecapstone\time-tune-capstone\node_modules\@smithy\core\dist-cj
+s\submodules\protocols\index.js:483:15)
+      at <anonymous> (F:\open source projects\timetunecapstone\time-tune-capstone\node_modules\@smithy\core\dist-cjs
+\submodules\protocols\index.js:542:19)
+      at build (F:\open source 
+projects\timetunecapstone\time-tune-capstone\node_modules\@smithy\core\dist-cjs\submodules\protocols\index.js:508:7)
+
+Γ¥î State restore failed: 478 |     resolvedPath2 = resolvedPath2.replace(
+479 |       uriLabel,
+480 |       isGreedyLabel ? labelValue.split("/").map((segment) => extendedEncodeURIComponent(segment)).join("/") : 
+extendedEncodeURIComponent(labelValue)
+481 |     );
+482 |   } else {
+483 |     throw new Error("No value provided for input HTTP label: " + memberName + ".");
+                    ^
+error: No value provided for input HTTP label: Bucket.
+      at resolvedPath (F:\open source projects\timetunecapstone\time-tune-capstone\node_modules\@smithy\core\dist-cj
+s\submodules\protocols\index.js:483:15)
+      at <anonymous> (F:\open source projects\timetunecapstone\time-tune-capstone\node_modules\@smithy\core\dist-cjs
+\submodules\protocols\index.js:542:19)
+      at build (F:\open source 
+projects\timetunecapstone\time-tune-capstone\node_modules\@smithy\core\dist-cjs\submodules\protocols\index.js:508:7)
+
+≡ƒöä Performing periodic backup at 2026-01-07T18:00:40.114Z
+Γ¥î State backup failed: 478 |     resolvedPath2 = resolvedPath2.replace(
+479 |       uriLabel,
+480 |       isGreedyLabel ? labelValue.split("/").map((segment) => extendedEncodeURIComponent(segment)).join("/") : 
+extendedEncodeURIComponent(labelValue)
+481 |     );
+482 |   } else {
+483 |     throw new Error("No value provided for input HTTP label: " + memberName + ".");
+                    ^
+error: No value provided for input HTTP label: Bucket.
+      at resolvedPath (F:\open source projects\timetunecapstone\time-tune-capstone\node_modules\@smithy\core\dist-cj
+s\submodules\protocols\index.js:483:15)
+      at <anonymous> (F:\open source projects\timetunecapstone\time-tune-capstone\node_modules\@smithy\core\dist-cjs
+\submodules\protocols\index.js:542:19)
+      at build (F:\open source 
+projects\timetunecapstone\time-tune-capstone\node_modules\@smithy\core\dist-cjs\submodules\protocols\index.js:508:7)
+
+Failed to perform periodic backup: 478 |     resolvedPath2 = resolvedPath2.replace(
+479 |       uriLabel,
+480 |       isGreedyLabel ? labelValue.split("/").map((segment) => extendedEncodeURIComponent(segment)).join("/") : 
+extendedEncodeURIComponent(labelValue)
+481 |     );
+482 |   } else {
+483 |     throw new Error("No value provided for input HTTP label: " + memberName + ".");
+                    ^
+error: No value provided for input HTTP label: Bucket.
+      at resolvedPath (F:\open source projects\timetunecapstone\time-tune-capstone\node_modules\@smithy\core\dist-cj
+s\submodules\protocols\index.js:483:15)
+      at <anonymous> (F:\open source projects\timetunecapstone\time-tune-capstone\node_modules\@smithy\core\dist-cjs
+\submodules\protocols\index.js:542:19)
+      at build (F:\open source 
+projects\timetunecapstone\time-tune-capstone\node_modules\@smithy\core\dist-cjs\submodules\protocols\index.js:508:7)
+
+≡ƒöä Performing periodic backup at 2026-01-07T18:01:40.092Z
+Γ¥î State backup failed: 478 |     resolvedPath2 = resolvedPath2.replace(
+479 |       uriLabel,
+480 |       isGreedyLabel ? labelValue.split("/").map((segment) => extendedEncodeURIComponent(segment)).join("/") : 
+extendedEncodeURIComponent(labelValue)
+481 |     );
+482 |   } else {
+483 |     throw new Error("No value provided for input HTTP label: " + memberName + ".");
+                    ^
+error: No value provided for input HTTP label: Bucket.
+      at resolvedPath (F:\open source projects\timetunecapstone\time-tune-capstone\node_modules\@smithy\core\dist-cj
+s\submodules\protocols\index.js:483:15)
+      at <anonymous> (F:\open source projects\timetunecapstone\time-tune-capstone\node_modules\@smithy\core\dist-cjs
+\submodules\protocols\index.js:542:19)
+      at build (F:\open source 
+projects\timetunecapstone\time-tune-capstone\node_modules\@smithy\core\dist-cjs\submodules\protocols\index.js:508:7)
+
+Failed to perform periodic backup: 478 |     resolvedPath2 = resolvedPath2.replace(
+479 |       uriLabel,
+480 |       isGreedyLabel ? labelValue.split("/").map((segment) => extendedEncodeURIComponent(segment)).join("/") : 
+extendedEncodeURIComponent(labelValue)
+481 |     );
+482 |   } else {
+483 |     throw new Error("No value provided for input HTTP label: " + memberName + ".");
+                    ^
+error: No value provided for input HTTP label: Bucket.
+      at resolvedPath (F:\open source projects\timetunecapstone\time-tune-capstone\node_modules\@smithy\core\dist-cj
+s\submodules\protocols\index.js:483:15)
+      at <anonymous> (F:\open source projects\timetunecapstone\time-tune-capstone\node_modules\@smithy\core\dist-cjs
+\submodules\protocols\index.js:542:19)
+      at build (F:\open source 
+projects\timetunecapstone\time-tune-capstone\node_modules\@smithy\core\dist-cjs\submodules\protocols\index.js:508:7)
+

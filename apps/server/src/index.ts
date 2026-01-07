@@ -17,7 +17,7 @@ import { WSData } from "./utils/websocket";
 // Bun.serve with WebSocket support
 const server = Bun.serve<WSData, undefined>({
   hostname: "0.0.0.0",
-  port: 8080,
+  port: process.env.PORT ? parseInt(process.env.PORT) : 8080,
   async fetch(req, server) {
     const url = new URL(req.url);
 
@@ -40,6 +40,33 @@ const server = Bun.serve<WSData, undefined>({
         case "/upload/complete":
           return handleUploadComplete(req, server);
 
+        // Local storage upload handler (PUT)
+        case "/upload/put": {
+          if (req.method !== "PUT") return errorResponse("Method not allowed", 405);
+          const key = url.searchParams.get("key");
+          if (!key) return errorResponse("Missing key", 400);
+
+          // Decoded key is like "room-123/song.mp3"
+          // We need to write to public/uploads/room-123/song.mp3
+          const { join } = await import("path");
+          const { mkdirSync, existsSync } = await import("fs");
+
+          const uploadDir = join(process.cwd(), "public", "uploads");
+          const targetPath = join(uploadDir, key);
+          const targetDir = join(targetPath, ".."); // Ensure directory exists
+
+          if (!existsSync(targetDir)) {
+            mkdirSync(targetDir, { recursive: true });
+          }
+
+          await Bun.write(targetPath, await req.arrayBuffer());
+
+          return new Response(JSON.stringify({ success: true }), {
+            headers: corsHeaders,
+            status: 200
+          });
+        }
+
         case "/stats":
           return handleStats();
 
@@ -53,6 +80,20 @@ const server = Bun.serve<WSData, undefined>({
           return handleDiscover(req);
 
         default:
+          // Serve static files from public/uploads if in local mode
+          if (url.pathname.startsWith("/uploads/")) {
+            const { join } = await import("path");
+            const filePath = join(process.cwd(), "public", url.pathname);
+            const file = Bun.file(filePath);
+            if (await file.exists()) {
+              return new Response(file, {
+                headers: {
+                  ...corsHeaders,
+                  "Cache-Control": "public, max-age=31536000",
+                }
+              });
+            }
+          }
           return errorResponse("Not found", 404);
       }
     } catch (err) {

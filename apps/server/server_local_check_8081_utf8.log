@@ -1,0 +1,9 @@
+﻿HTTP listening on http://0.0.0.0:8081
+≡ƒöì Looking for state backups...
+≡ƒô¡ No backups found
+≡ƒº╣ Cleaning up orphaned rooms...
+  Γ£à No room objects found in R2. Nothing to clean up!
+≡ƒöä Performing periodic backup at 2026-01-07T18:13:30.668Z
+Γ£à State backup completed: state-backup/backup-2026-01-07_18-13-30.json (0 rooms)
+≡ƒöä Performing periodic backup at 2026-01-07T18:14:30.643Z
+Γ£à State backup completed: state-backup/backup-2026-01-07_18-14-30.json (0 rooms)

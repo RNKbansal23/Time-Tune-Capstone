@@ -1,0 +1,27 @@
+﻿bun : 13 | } from "./routes/websocketHandlers";
+At line:1 char:28
++ ... RAGE_MODE='local'; bun run src/index.ts > 
+server_local_check.log 2>&1
++                        
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (13 | } from "./... 
+   ocketHandlers";:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+14 | import { corsHeaders, errorResponse } from 
+"./utils/responses";
+15 | import { WSData } from "./utils/websocket";
+16 | 
+17 | // Bun.serve with WebSocket support
+18 | const server = Bun.serve<WSData, undefined>({
+                        ^
+error: Failed to start server. Is port 8080 in use?
+ syscall: "listen",
+   errno: 0,
+    code: "EADDRINUSE"
+
+      at F:\open source projects\timetunecapstone\time-tune-caps
+tone\apps\server\src\index.ts:18:20
+      at loadAndEvaluateModule (2:1)
+
+Bun v1.3.5 (Windows x64)

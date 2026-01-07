@@ -1,0 +1,20 @@
+﻿bun : $ turbo run build
+At line:1 char:1
++ bun run build > build.log 2>&1
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ turbo run build:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+turbo 2.4.4
+
+ WARNING  Unable to calculate transitive closures: No lockfile entry found for 'posthog-node@4.14.0'
+ΓÇó Packages in scope: @beatsync/shared, client, server
+ΓÇó Running build in 3 packages
+ΓÇó Remote caching disabled
+client:build: cache miss, executing 4655089b8d6d9478
+client:build: $ next build
+client:build:    Γû▓ Next.js 15.2.6
+client:build: 
+client:build:    Creating an optimized production build ...
+client:build:  Γ£ô Compiled successfully
+client:build:    Linting and checking validity of types ...
